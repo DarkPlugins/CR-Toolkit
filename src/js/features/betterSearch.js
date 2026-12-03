@@ -868,7 +868,7 @@
         if (window.innerWidth < 1100 || window.innerHeight < 650) return false;
         // Keep the calendar centered. Only use its free left gutter for the sidebar.
         if (isCalendarPage()) {
-            return (document.querySelector('.simulcast-calendar')?.getBoundingClientRect().left || 0) >= 328;
+            return (document.querySelector('.erc-release-calendar-content, .simulcast-calendar')?.getBoundingClientRect().left || 0) >= 328;
         }
         if (isGeneresPage()) return generes.hasSidebarSpace();
         return true;
@@ -1281,18 +1281,18 @@
     function clearCalendarEffects() {
         hideAvailabilityTooltip();
         document.querySelectorAll('[data-cr-calendar-hidden]').forEach(card => card.removeAttribute('data-cr-calendar-hidden'));
-        document.querySelectorAll('.simulcast-calendar [data-cr-toolkit="availability-labels"]').forEach(label => label.remove());
+        document.querySelectorAll('.simulcast-calendar [data-cr-toolkit="availability-labels"], .erc-release-calendar [data-cr-toolkit="availability-labels"]').forEach(label => label.remove());
         document.getElementById("cr-calendar-filter-status")?.remove();
     }
 
     function applyCalendarFilters() {
-        const cards = Array.from(document.querySelectorAll('.simulcast-calendar .releases > li'));
+        const cards = Array.from(document.querySelectorAll('.erc-release-calendar [data-t="release-calendar-card"], .simulcast-calendar .releases > li'));
         let shown = 0;
         cards.forEach(card => {
-            const release = card.querySelector('article.release');
+            const release = card.matches('[data-t="release-calendar-card"]') ? card : card.querySelector('article.release');
             if (!release) return;
             const availability = calendar.getAvailability(release);
-            const title = normalizeText(release.querySelector('.season-name')?.textContent || "");
+            const title = normalizeText(release.querySelector('[data-t="series-page-link"], .season-name')?.textContent || "");
             // Use the same region-specific match for filtering and availability labels.
             const visible = title.includes(calendarQuery) &&
                 (!onlyDub || matchesCalendarType(availability.audioLocales, availability.hasDub, dubFilter) !== false) &&
@@ -1302,14 +1302,16 @@
             if (!visible && release.contains(availabilityTooltipTarget)) hideAvailabilityTooltip();
             if (visible) shown++;
         });
-        const header = document.querySelector('.simulcast-calendar-header');
+        const header = document.querySelector('.erc-release-calendar-content, .simulcast-calendar-header');
         if (!header) return;
         let status = document.getElementById('cr-calendar-filter-status');
         if (!status) {
             status = document.createElement('p');
             status.id = 'cr-calendar-filter-status';
             status.setAttribute('role', 'status');
-            header.appendChild(status);
+            if (header.matches('.erc-release-calendar-content')) {
+                header.insertBefore(status, header.querySelector('[data-t="week-grid"]') || header.firstChild);
+            } else header.appendChild(status);
         }
         const message = cards.length
             ? t('{shown} / {total} releases', {shown, total: cards.length}) +

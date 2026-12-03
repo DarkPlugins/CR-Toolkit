@@ -2,8 +2,7 @@
     let initialized = false;
     let settings = {};
     const keys = ["color_mappings", "popup_accent_color", "enabled_better_calender"];
-    const originalLinks = new Map();
-    const isCalendar = () => /(^|\/)simulcastcalendar\/?$/i.test(location.pathname);
+    const isCalendar = () => /^(?:\/[a-z]{2}(?:-[a-z\d]+)*)?\/(?:releasecalendar|simulcastcalendar)\/?$/i.test(location.pathname);
     const css = `
         html.cr-calendar { color-scheme: dark; }
         html.cr-calendar body,
@@ -102,6 +101,50 @@
         html.cr-calendar .season-popover-content a { color: var(--cr-calendar-text); }
         html.cr-calendar.cr-better-search-modal-open [data-cr-toolkit-control] { visibility: hidden; }
         html.cr-calendar [data-cr-calendar-hidden] { display: none !important; }
+        /* Current release calendar (stable data-t hooks, independent of display language). */
+        html.cr-calendar .erc-release-calendar,
+        html.cr-calendar .erc-release-calendar [data-t="release-calendar-content"],
+        html.cr-calendar .erc-release-calendar [data-t="release-calendar-content"] > div,
+        html.cr-calendar .erc-release-calendar-content,
+        html.cr-calendar [data-t="week-grid"] {
+            background: var(--cr-calendar-background) !important;
+            color: var(--cr-calendar-text) !important;
+        }
+        html.cr-calendar .erc-release-calendar { min-height: 100vh; }
+        html.cr-calendar .erc-release-calendar-content { max-width: 1800px; margin-inline: auto; }
+        html.cr-calendar [data-t="week-grid"] {
+            grid-template-columns: repeat(7, minmax(220px, 1fr));
+            gap: 14px;
+            overflow-x: auto;
+        }
+        html.cr-calendar [data-t="day-column"] { background: transparent !important; }
+        html.cr-calendar [data-t="day-column"] > * { color: var(--cr-calendar-text); }
+        html.cr-calendar [data-t="release-cell"] { background: transparent !important; }
+        html.cr-calendar [data-t="release-calendar-card"] {
+            background: var(--cr-calendar-surface) !important;
+            color: var(--cr-calendar-text) !important;
+            border: 1px solid var(--cr-calendar-border);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        html.cr-calendar [data-t="release-calendar-card"] [role="img"]:has(svg[data-t="audio-svg"]) {
+            display: none !important;
+        }
+        html.cr-calendar [data-t="release-calendar-card"] [data-t="series-page-link"] {
+            font-size: 1rem;
+            line-height: 1.4;
+        }
+        html.cr-calendar [data-t="release-calendar-card"] [data-t="publish-time"] { font-size: 0.875rem; }
+        html.cr-calendar [data-t="release-calendar-card"]:hover { border-color: var(--cr-calendar-accent); }
+        html.cr-calendar [data-t="release-calendar-card"] [data-t="series-page-link"] { color: var(--cr-calendar-text); }
+        html.cr-calendar [data-t="release-calendar-card"] [data-t="publish-time"] { color: var(--cr-calendar-muted); }
+        html.cr-calendar [data-t="release-calendar-card"] [data-t="add-to-watchlist-btn"] {
+            background: var(--cr-calendar-header); color: var(--cr-calendar-text);
+        }
+        html.cr-calendar [data-t="release-calendar-card"] [data-cr-toolkit="availability-labels"] { padding: 0 12px 10px; }
+        html.cr-calendar .erc-release-calendar button {
+            accent-color: var(--cr-calendar-accent);
+        }
         #cr-calendar-filter-status { margin: 12px 0; color: var(--cr-calendar-muted, #a0a0a0); font: 13px/1.5 Arial, sans-serif; }
         @media (max-width: 700px) {
             html.cr-calendar #header_container { padding: 0 8px; }
@@ -131,26 +174,6 @@
     function apply() {
         const active = isCalendar() && settings.enabled_better_calender !== false;
         document.documentElement.classList.toggle("cr-calendar", active);
-        if (!active) {
-            for (const [link, {original, applied}] of originalLinks) {
-                if (link.getAttribute("href") === applied) link.setAttribute("href", original);
-            }
-            originalLinks.clear();
-            return;
-        }
-        // The legacy pagination points at the unlocalized route. Keep locale, filter and date.
-        const prefix = location.pathname.replace(/\/simulcastcalendar\/?$/i, "");
-        document.querySelectorAll('.simulcast-calendar a[href]').forEach(link => {
-            const url = new URL(link.href, location.href);
-            if (url.origin !== location.origin || !/^(?:\/[a-z]{2}(?:-[a-z\d]+)*)?\/simulcastcalendar\/?$/i.test(url.pathname)) return;
-            const path = `${prefix}/simulcastcalendar${url.search}${url.hash}`;
-            if (link.getAttribute("href") !== path) {
-                const previous = originalLinks.get(link);
-                originalLinks.set(link, {original: previous?.original ?? link.getAttribute("href"), applied: path});
-                link.setAttribute("href", path);
-            }
-        });
-        for (const link of originalLinks.keys()) if (!link.isConnected) originalLinks.delete(link);
     }
 
     function init() {

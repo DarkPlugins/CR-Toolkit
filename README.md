@@ -35,7 +35,7 @@ Modify the appearance of the Crunchyroll header to better match your preferences
 
 ### Better Calender
 
-Give Crunchyroll’s simulcast calendar a fitting dark theme like the rest of the site.
+Give Crunchyroll’s release calendar a fitting dark theme like the rest of the site. The calendar enhancement works with both localized and unlocalized calendar URLs.
 You can also search releases by title, filter by audio and subtitle languages, and see availability directly below each episode.
 
 ## Installation
